@@ -1,0 +1,56 @@
+:root {
+  /* brand */
+  --color-navy: #0B2545;
+  --color-teal: #0E9384;
+  --color-amber: #F5A524;
+
+  /* neutrals */
+  --color-page: #F7F8FA;
+  --color-card: #FFFFFF;
+  --color-border: #E4E7EC;
+  --color-text-secondary: #5B6472;
+  --color-danger: #D92D20;
+  --color-on-teal: #FFFFFF; /* text on the teal action colour */
+
+  /* functional tints */
+  --color-navy-tint: rgba(11, 37, 69, 0.06);
+  --color-teal-tint: rgba(14, 147, 132, 0.10);
+  --color-amber-tint: rgba(245, 165, 36, 0.14);
+
+  /* typography — four sizes only */
+  --font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-size-xl: 32px;
+  --font-size-lg: 24px;
+  --font-size-md: 16px;
+  --font-size-sm: 14px;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --line-height-tight: 1.25;
+  --line-height-body: 1.5;
+
+  /* spacing — 8pt grid */
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --space-5: 40px;
+  --space-6: 48px;
+  --space-8: 64px;
+
+  /* radii */
+  --radius-card: 12px;
+  --radius-control: 8px;
+  --radius-pill: 999px;
+
+  /* layout */
+  --content-width-user: 480px;
+  --content-width-admin: 1200px;
+  --sidebar-width: 240px;
+
+  /* elevation — one soft shadow only */
+  --shadow-card: 0 1px 2px rgba(11, 37, 69, 0.06);
+
+  /* focus */
+  --focus-ring: 0 0 0 3px rgba(14, 147, 132, 0.35);
+}
