@@ -93,7 +93,7 @@ async def list_complaints(
     photo_urls = await storage.signed_urls(storage.COMPLAINT_PHOTOS, photo_paths)
 
     all_rows = await select(
-        _COMPLAINTS, columns="id,department_id,status,created_at,completed_at"
+        _COMPLAINTS, columns="id,department_id,priority,status,created_at,completed_at"
     )
 
     return {
@@ -172,10 +172,15 @@ async def complete_complaint(
         raise ApiError(409, CONFLICT, "This complaint is already completed.")
 
     extension = {"image/png": "png", "image/webp": "webp"}.get(content_type, "jpg")
-    proof_path = f"{complaint_id}/proof.{extension}"
-    await storage.upload_object(storage.COMPLETION_PROOF, proof_path, data, content_type)
+    proof_path = f"{complaint_id}/proof-{uuid.uuid4().hex[:6]}.{extension}"
+    await storage.upload_object(storage.COMPLETION_PROOF, proof_path, data, content_type, upsert=True)
 
     completed_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+    gemini_result = dict(row.get("gemini_result") or {}) if isinstance(row.get("gemini_result"), dict) else {}
+    gemini_result["verification"] = {
+        "status": "awaiting_confirmation",
+        "submitted_at": completed_at,
+    }
     updated = await update(
         _COMPLAINTS,
         filters={"id": f"eq.{complaint_id}"},
@@ -184,6 +189,7 @@ async def complete_complaint(
             "completed_at": completed_at,
             "completion_proof_path": proof_path,
             "completion_note": note,
+            "gemini_result": gemini_result,
         },
     )
     if not updated:

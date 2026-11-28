@@ -108,3 +108,26 @@ export function listComplaints(token) {
 export function getComplaint(token, id) {
   return request(`/complaints/${id}`, { token });
 }
+
+/** POST /api/complaints/{id}/confirm — citizen confirms or reopens completed work. */
+export function confirmComplaint(token, id, { resolved, reason }) {
+  return request(`/complaints/${id}/confirm`, {
+    method: "POST",
+    token,
+    body: { resolved, reason: reason || null },
+  });
+}
+
+/** GET /api/rewards — citizen reward balance & redemption history. */
+export function getRewards(token) {
+  return request("/rewards", { token });
+}
+
+/** POST /api/rewards/redeem — apply reward discount to a utility/bus bill. */
+export function redeemReward(token, payload) {
+  return request("/rewards/redeem", {
+    method: "POST",
+    token,
+    body: payload,
+  });
+}

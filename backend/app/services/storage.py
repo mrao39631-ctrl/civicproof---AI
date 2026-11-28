@@ -29,13 +29,20 @@ def _assert_bucket(bucket: str) -> None:
         raise ApiError(500, UPSTREAM_ERROR, "Unknown storage bucket.")
 
 
-async def upload_object(bucket: str, path: str, data: bytes, content_type: str) -> str:
+async def upload_object(
+    bucket: str,
+    path: str,
+    data: bytes,
+    content_type: str,
+    *,
+    upsert: bool = False,
+) -> str:
     """Upload bytes to a private bucket and return the stored object path."""
     _assert_bucket(bucket)
     headers = _headers()
     headers.pop("Content-Type", None)
     headers["Content-Type"] = content_type or "application/octet-stream"
-    headers["x-upsert"] = "false"
+    headers["x-upsert"] = "true" if upsert else "false"
     headers["cache-control"] = "3600"
 
     try:

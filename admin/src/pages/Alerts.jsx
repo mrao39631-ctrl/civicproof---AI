@@ -6,7 +6,7 @@ import { PriorityChip, StatusChip } from "../components/Chips";
 import { EmptyState, ErrorState, LoadingState } from "../components/States";
 import { useAdminAuth } from "../hooks/AdminAuthContext";
 import { adminAlerts } from "../services/api";
-import { categoryLabel, daysLabel, formatDateTime } from "../services/format";
+import { categoryLabel, daysLabel, formatDateTime, formatRupees } from "../services/format";
 
 export default function Alerts() {
   const { accessToken } = useAdminAuth();
@@ -90,6 +90,7 @@ export default function Alerts() {
                           <th scope="col">Category</th>
                           <th scope="col">Priority</th>
                           <th scope="col">Days pending</th>
+                          <th scope="col">Penalty</th>
                           <th scope="col">Alerts</th>
                           <th scope="col">Last alert</th>
                           <th scope="col">Status</th>
@@ -115,6 +116,9 @@ export default function Alerts() {
                               <PriorityChip priority={complaint.priority} />
                             </td>
                             <td>{daysLabel(complaint.days_pending)}</td>
+                            <td className="penalty-text">
+                              <strong>{formatRupees(complaint.penalty_amount)}</strong>
+                            </td>
                             <td>{complaint.alert_count}</td>
                             <td>{complaint.last_alert_at ? formatDateTime(complaint.last_alert_at) : "—"}</td>
                             <td>

@@ -42,3 +42,15 @@ export function geoLabel(latitude, longitude, altitude) {
   const base = `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
   return typeof altitude === "number" ? `${base} · ${Math.round(altitude)} m` : base;
 }
+
+export function formatRupees(amount) {
+  if (typeof amount !== "number") return "₹0";
+  return `₹${amount.toLocaleString("en-IN")}`;
+}
+
+export function confirmationLabel(status) {
+  if (status === "awaiting_confirmation") return "Awaiting citizen";
+  if (status === "confirmed") return "Confirmed";
+  if (status === "rejected") return "Reopened by citizen";
+  return null;
+}

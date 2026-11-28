@@ -11,6 +11,7 @@ import History from "./pages/History";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Result from "./pages/Result";
+import Rewards from "./pages/Rewards";
 import VerifyReport from "./pages/VerifyReport";
 
 const guarded = (element) => <RequireAuth>{element}</RequireAuth>;
@@ -30,6 +31,7 @@ export default function App() {
             <Route path="/history" element={guarded(<History />)} />
             <Route path="/history/:id" element={guarded(<ComplaintDetail />)} />
             <Route path="/verify" element={guarded(<VerifyReport />)} />
+            <Route path="/rewards" element={guarded(<Rewards />)} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </CaptureProvider>

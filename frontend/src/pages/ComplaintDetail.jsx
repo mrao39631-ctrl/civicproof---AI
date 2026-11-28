@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ChevronLeft } from "lucide-react";
+import { Check, ChevronLeft, X } from "lucide-react";
 
 import { CitizenFooter } from "../components/CitizenFooter";
 import { PriorityChip, StatusChip } from "../components/Chips";
 import { ErrorState, LoadingState } from "../components/States";
 import { useAuth } from "../hooks/AuthContext";
-import { getComplaint } from "../services/api";
+import { confirmComplaint, getComplaint } from "../services/api";
 import { categoryLabel, daysPendingLabel, formatDateTime, formatGeo } from "../services/format";
 
 export default function ComplaintDetail() {
@@ -14,6 +14,8 @@ export default function ComplaintDetail() {
   const { accessToken } = useAuth();
   const navigate = useNavigate();
   const [state, setState] = useState({ status: "loading", complaint: null, error: null });
+  const [confirmBusy, setConfirmBusy] = useState(false);
+  const [confirmMsg, setConfirmMsg] = useState("");
 
   const load = useCallback(async () => {
     if (!accessToken) return;
@@ -115,7 +117,12 @@ export default function ComplaintDetail() {
 
           {complaint.status === "completed" ? (
             <div className="card stack stack--tight">
-              <p className="card__title">Completion</p>
+              <div className="card__row">
+                <p className="card__title">Completion</p>
+                {complaint.confirmation_status === "confirmed" ? (
+                  <span className="chip chip--completed">+₹{complaint.earned_reward} reward earned</span>
+                ) : null}
+              </div>
               <p className="muted">{complaint.completion_note}</p>
               {complaint.completion_proof_url ? (
                 <img
@@ -124,6 +131,57 @@ export default function ComplaintDetail() {
                   alt="Proof of the completed work"
                 />
               ) : null}
+              {complaint.confirmation_status === "awaiting_confirmation" ? (
+                <div className="stack stack--tight mt-1">
+                  <p className="field__hint">Confirm if the work resolved your complaint:</p>
+                  <div className="row">
+                    <button
+                      type="button"
+                      className="btn btn--primary grow"
+                      disabled={confirmBusy}
+                      onClick={async () => {
+                        setConfirmBusy(true);
+                        try {
+                          const res = await confirmComplaint(accessToken, complaint.id, { resolved: true });
+                          setConfirmMsg(`Confirmed! +₹${res.reward_earned} added to your rewards.`);
+                          await load();
+                        } catch (err) {
+                          setConfirmMsg(err.message);
+                        } finally {
+                          setConfirmBusy(false);
+                        }
+                      }}
+                    >
+                      <Check size={16} aria-hidden="true" />
+                      Yes, done (+₹{complaint.reward_amount})
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn--secondary grow"
+                      disabled={confirmBusy}
+                      onClick={async () => {
+                        setConfirmBusy(true);
+                        try {
+                          await confirmComplaint(accessToken, complaint.id, {
+                            resolved: false,
+                            reason: "Issue still needs work.",
+                          });
+                          setConfirmMsg("Reopened and sent back to the department.");
+                          await load();
+                        } catch (err) {
+                          setConfirmMsg(err.message);
+                        } finally {
+                          setConfirmBusy(false);
+                        }
+                      }}
+                    >
+                      <X size={16} aria-hidden="true" />
+                      Not done
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+              {confirmMsg ? <p className="muted">{confirmMsg}</p> : null}
             </div>
           ) : null}
 

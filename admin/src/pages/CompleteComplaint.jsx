@@ -102,7 +102,9 @@ export default function CompleteComplaint() {
             <span className="success-panel__mark" aria-hidden="true">
               <CheckCircle2 size={28} />
             </span>
-            <p className="success-panel__title">Complaint completed. The citizen has been notified.</p>
+            <p className="success-panel__title">
+              Completion submitted. Sent to citizen for confirmation.
+            </p>
             <button type="button" className="btn btn--secondary" onClick={() => navigate(`/complaints/${id}`)}>
               Return to complaint
             </button>

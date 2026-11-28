@@ -7,7 +7,7 @@ import { EmptyState, ErrorState, LoadingState } from "../components/States";
 import { useAdminAuth } from "../hooks/AdminAuthContext";
 import { adminListComplaints } from "../services/api";
 import { departmentName } from "../services/departments";
-import { categoryLabel, daysLabel } from "../services/format";
+import { categoryLabel, confirmationLabel, daysLabel, formatRupees } from "../services/format";
 
 const STATUS_OPTIONS = [
   { value: "all", label: "All statuses" },
@@ -28,6 +28,7 @@ const METRICS = [
   { key: "pending", label: "Pending" },
   { key: "overdue", label: "Overdue" },
   { key: "completed_today", label: "Completed today" },
+  { key: "penalty_amount", label: "Penalty accrued", currency: true },
 ];
 
 export default function Department() {
@@ -78,10 +79,12 @@ export default function Department() {
 
       {department ? (
         <div className="dept-inline">
-          {METRICS.map(({ key, label }) => (
+          {METRICS.map(({ key, label, currency }) => (
             <div className="dept-metric" key={key}>
               <span className="dept-metric__label">{label}</span>
-              <span className="dept-metric__value">{department[key]}</span>
+              <span className={`dept-metric__value${currency && department[key] > 0 ? " penalty-text" : ""}`}>
+                {currency ? formatRupees(department[key] ?? 0) : department[key]}
+              </span>
             </div>
           ))}
         </div>
@@ -167,6 +170,7 @@ export default function Department() {
                     )}
                   </button>
                 </th>
+                <th scope="col" className="num">Penalty</th>
                 <th scope="col">Status</th>
               </tr>
             </thead>
@@ -200,8 +204,23 @@ export default function Department() {
                     <PriorityChip priority={complaint.priority} />
                   </td>
                   <td className="num">{daysLabel(complaint.days_pending)}</td>
+                  <td className="num">
+                    {complaint.penalty_amount > 0 ? (
+                      <span className="penalty-cell">
+                        <strong>{formatRupees(complaint.penalty_amount)}</strong>
+                        <span className="muted">+{formatRupees(complaint.penalty_daily_rate)}/d</span>
+                      </span>
+                    ) : (
+                      <span className="muted">₹0</span>
+                    )}
+                  </td>
                   <td>
-                    <StatusChip status={complaint.status} />
+                    <div className="status-stack">
+                      <StatusChip status={complaint.status} />
+                      {confirmationLabel(complaint.confirmation_status) ? (
+                        <span className="muted">{confirmationLabel(complaint.confirmation_status)}</span>
+                      ) : null}
+                    </div>
                   </td>
                 </tr>
               ))}

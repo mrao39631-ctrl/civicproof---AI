@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse
 
 from app.core.config import get_settings
 from app.core.errors import ApiError, api_error_handler
-from app.routes import admin, auth, complaints, cron
+from app.routes import admin, auth, complaints, cron, rewards
 
 
 def create_app() -> FastAPI:
@@ -46,6 +46,7 @@ def create_app() -> FastAPI:
 
     app.include_router(auth.router, prefix="/api/auth")
     app.include_router(complaints.router, prefix="/api")
+    app.include_router(rewards.router, prefix="/api")
     app.include_router(admin.router, prefix="/api/admin")
     app.include_router(cron.router, prefix="/api/cron")
 

@@ -1,10 +1,11 @@
-import { ClipboardList, Home, ShieldCheck } from "lucide-react";
+import { ClipboardList, Gift, Home, ShieldCheck } from "lucide-react";
 import { NavLink } from "react-router-dom";
 
 const ITEMS = [
   { to: "/", label: "Home", icon: Home, end: true },
-  { to: "/history", label: "Track report", icon: ClipboardList },
-  { to: "/verify", label: "Verify report", icon: ShieldCheck },
+  { to: "/history", label: "Track", icon: ClipboardList },
+  { to: "/verify", label: "Verify", icon: ShieldCheck },
+  { to: "/rewards", label: "Rewards", icon: Gift },
 ];
 
 export function CitizenFooter() {

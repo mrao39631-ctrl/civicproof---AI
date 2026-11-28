@@ -7,7 +7,7 @@ import { ErrorState, LoadingState } from "../components/States";
 import { useAdminAuth } from "../hooks/AdminAuthContext";
 import { adminGetComplaint } from "../services/api";
 import { departmentSlug } from "../services/departments";
-import { categoryLabel, daysLabel, formatDateTime, geoLabel } from "../services/format";
+import { categoryLabel, confirmationLabel, daysLabel, formatDateTime, formatRupees, geoLabel } from "../services/format";
 
 export default function ComplaintDetail() {
   const { id } = useParams();
@@ -114,6 +114,23 @@ export default function ComplaintDetail() {
                   <dt className="meta-label">Days pending</dt>
                   <dd className="meta-value">{daysLabel(complaint.days_pending)}</dd>
                 </div>
+                <div className="meta-item">
+                  <dt className="meta-label">Penalty accrued</dt>
+                  <dd className={`meta-value${complaint.penalty_amount > 0 ? " penalty-text" : ""}`}>
+                    {complaint.penalty_amount > 0
+                      ? `${formatRupees(complaint.penalty_amount)} (+${formatRupees(complaint.penalty_daily_rate)}/day)`
+                      : "₹0 (Cleared)"}
+                  </dd>
+                </div>
+                {confirmationLabel(complaint.confirmation_status) ? (
+                  <div className="meta-item">
+                    <dt className="meta-label">Citizen confirmation</dt>
+                    <dd className="meta-value">
+                      {confirmationLabel(complaint.confirmation_status)}
+                      {complaint.rejection_reason ? ` — ${complaint.rejection_reason}` : ""}
+                    </dd>
+                  </div>
+                ) : null}
                 <div className="meta-item">
                   <dt className="meta-label">Location</dt>
                   <dd className="meta-value">

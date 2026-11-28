@@ -5,22 +5,25 @@ import { Link, useNavigate } from "react-router-dom";
 import { ErrorState, LoadingState } from "../components/States";
 import { useAdminAuth } from "../hooks/AdminAuthContext";
 import { adminListComplaints } from "../services/api";
-import { formatDateTime } from "../services/format";
+import { formatDateTime, formatRupees } from "../services/format";
 
 const METRICS = [
   { key: "received", label: "Received" },
   { key: "pending", label: "Pending" },
   { key: "overdue", label: "Overdue" },
   { key: "completed_today", label: "Completed today" },
+  { key: "penalty_amount", label: "Penalty accrued", currency: true },
 ];
 
 function MetricRow({ values }) {
   return (
-    <div className="metric-strip">
-      {METRICS.map(({ key, label }) => (
+    <div className="metric-strip metric-strip--5">
+      {METRICS.map(({ key, label, currency }) => (
         <div className="metric" key={key}>
           <span className="metric__label">{label}</span>
-          <span className="metric__value">{values?.[key] ?? 0}</span>
+          <span className="metric__value">
+            {currency ? formatRupees(values?.[key] ?? 0) : (values?.[key] ?? 0)}
+          </span>
         </div>
       ))}
     </div>
@@ -110,10 +113,12 @@ export default function Overview() {
                   <ChevronRight size={20} aria-hidden="true" />
                 </span>
                 <span className="dept-card__metrics">
-                  {METRICS.map(({ key, label }) => (
+                  {METRICS.map(({ key, label, currency }) => (
                     <span className="dept-metric" key={key}>
                       <span className="dept-metric__label">{label}</span>
-                      <span className="dept-metric__value">{department[key]}</span>
+                      <span className={`dept-metric__value${currency && department[key] > 0 ? " penalty-text" : ""}`}>
+                        {currency ? formatRupees(department[key] ?? 0) : department[key]}
+                      </span>
                     </span>
                   ))}
                 </span>

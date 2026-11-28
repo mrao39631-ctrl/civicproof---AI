@@ -65,13 +65,63 @@ def is_overdue(row: dict[str, Any], overdue_after_days: int) -> bool:
     return effective_status(row, overdue_after_days) == "overdue"
 
 
+def reward_for_priority(priority: Any) -> int:
+    """Reward in INR earned when the citizen confirms resolved work."""
+    return 100 if str(priority or "").lower() == "high" else 50
+
+
+def verification_info(row: dict[str, Any]) -> dict[str, Any]:
+    """Read citizen confirmation metadata stored inside gemini_result.verification."""
+    gemini = row.get("gemini_result") if isinstance(row.get("gemini_result"), dict) else {}
+    raw = gemini.get("verification") if isinstance(gemini.get("verification"), dict) else {}
+    row_status = str(row.get("status") or "pending")
+    ver_status = str(raw.get("status") or "")
+
+    if row_status == "completed":
+        if ver_status not in ("awaiting_confirmation", "confirmed"):
+            ver_status = "awaiting_confirmation"
+    elif ver_status != "rejected":
+        ver_status = "none"
+
+    reward_amount = int(raw.get("reward_amount") or 0)
+    if ver_status == "confirmed" and reward_amount <= 0:
+        reward_amount = reward_for_priority(row.get("priority"))
+
+    return {
+        "confirmation_status": ver_status,
+        "reward_amount": reward_amount if ver_status == "confirmed" else reward_for_priority(row.get("priority")),
+        "earned_reward": reward_amount if ver_status == "confirmed" else 0,
+        "confirmed_at": iso(raw.get("confirmed_at")),
+        "rejected_at": iso(raw.get("rejected_at")),
+        "rejection_reason": raw.get("rejection_reason"),
+    }
+
+
+def penalty_info(row: dict[str, Any], overdue_after_days: int) -> dict[str, int]:
+    """Accruing penalty in INR for unresolved complaints (0 once completed)."""
+    if str(row.get("status") or "pending") == "completed":
+        return {"penalty_amount": 0, "penalty_daily_rate": 0}
+
+    priority = str(row.get("priority") or "medium").lower()
+    base_daily = 200 if priority == "high" else 100
+    days = days_pending(row.get("created_at"))
+    overdue = days >= overdue_after_days
+    overdue_bonus = 500 if overdue else 0
+    overdue_extra_days = max(0, days - overdue_after_days)
+    amount = (days + 1) * base_daily + overdue_bonus + (overdue_extra_days * base_daily)
+    daily_rate = base_daily * 2 if overdue else base_daily
+    return {"penalty_amount": amount, "penalty_daily_rate": daily_rate}
+
+
 def citizen_summary(
     row: dict[str, Any],
     overdue_after_days: int,
     photo_url: str | None = None,
+    proof_url: str | None = None,
 ) -> dict[str, Any]:
     status = effective_status(row, overdue_after_days)
     gemini = row.get("gemini_result") if isinstance(row.get("gemini_result"), dict) else {}
+    ver = verification_info(row)
     return {
         "id": row.get("id"),
         "reference": reference(str(row.get("id", ""))),
@@ -87,6 +137,13 @@ def citizen_summary(
         "captured_at": iso(row.get("captured_at")),
         "created_at": iso(row.get("created_at")),
         "completed_at": iso(row.get("completed_at")),
+        "completion_note": row.get("completion_note"),
+        "completion_proof_url": proof_url,
+        "confirmation_status": ver["confirmation_status"],
+        "reward_amount": ver["reward_amount"],
+        "earned_reward": ver["earned_reward"],
+        "confirmed_at": ver["confirmed_at"],
+        "rejection_reason": ver["rejection_reason"],
         "days_pending": days_pending(row.get("created_at")),
         "photo_url": photo_url,
     }
@@ -99,7 +156,7 @@ def citizen_detail(
     proof_url: str | None,
     overdue_after_days: int,
 ) -> dict[str, Any]:
-    payload = citizen_summary(row, overdue_after_days, photo_url=photo_url)
+    payload = citizen_summary(row, overdue_after_days, photo_url=photo_url, proof_url=proof_url)
     payload.update(
         {
             "description": row.get("description"),
@@ -123,6 +180,8 @@ def admin_row(
     overdue_after_days: int,
 ) -> dict[str, Any]:
     status = effective_status(row, overdue_after_days)
+    ver = verification_info(row)
+    penalty = penalty_info(row, overdue_after_days)
     return {
         "id": row.get("id"),
         "reference": reference(str(row.get("id", ""))),
@@ -133,6 +192,10 @@ def admin_row(
         "status": status,
         "status_label": STATUS_LABELS.get(status, status),
         "description": row.get("description"),
+        "confirmation_status": ver["confirmation_status"],
+        "rejection_reason": ver["rejection_reason"],
+        "penalty_amount": penalty["penalty_amount"],
+        "penalty_daily_rate": penalty["penalty_daily_rate"],
         "days_pending": days_pending(row.get("created_at")),
         "captured_at": iso(row.get("captured_at")),
         "created_at": iso(row.get("created_at")),
@@ -219,6 +282,25 @@ def timeline(row: dict[str, Any], *, overdue_after_days: int) -> list[dict[str, 
             }
         )
 
+    ver = verification_info(row)
+    if ver["confirmation_status"] == "confirmed" and ver["confirmed_at"]:
+        events.append(
+            {
+                "kind": "confirmed",
+                "label": f"Confirmed by citizen (+₹{ver['earned_reward']} reward)",
+                "at": ver["confirmed_at"],
+            }
+        )
+    elif ver["confirmation_status"] == "rejected" and ver["rejected_at"]:
+        events.append(
+            {
+                "kind": "reopened",
+                "label": "Reopened by citizen (work not resolved)",
+                "at": ver["rejected_at"],
+                "detail": ver["rejection_reason"],
+            }
+        )
+
     events.sort(key=lambda event: event["at"] or "")
     return events
 
@@ -230,6 +312,7 @@ def summary_from_rows(rows: list[dict[str, Any]], departments: list[dict[str, An
     agree. "Completed today" is measured in UTC (OPEN-QUESTIONS #15).
     """
     today = datetime.now(timezone.utc).date()
+    overdue_days = _overdue_days()
     by_slug: dict[str, dict[str, Any]] = {
         str(dept.get("slug")): {
             "slug": dept.get("slug"),
@@ -238,11 +321,12 @@ def summary_from_rows(rows: list[dict[str, Any]], departments: list[dict[str, An
             "pending": 0,
             "overdue": 0,
             "completed_today": 0,
+            "penalty_amount": 0,
         }
         for dept in departments
     }
     by_id: dict[Any, dict[str, Any]] = {dept.get("id"): by_slug[str(dept.get("slug"))] for dept in departments}
-    totals = {"received": 0, "pending": 0, "overdue": 0, "completed_today": 0}
+    totals = {"received": 0, "pending": 0, "overdue": 0, "completed_today": 0, "penalty_amount": 0}
 
     for row in rows:
         bucket = by_id.get(row.get("department_id"))
@@ -255,9 +339,12 @@ def summary_from_rows(rows: list[dict[str, Any]], departments: list[dict[str, An
         if status == "pending":
             bucket["pending"] += 1
             totals["pending"] += 1
-            if is_overdue(row, overdue_after_days=_overdue_days()):
+            if is_overdue(row, overdue_after_days=overdue_days):
                 bucket["overdue"] += 1
                 totals["overdue"] += 1
+            penalty = penalty_info(row, overdue_days)["penalty_amount"]
+            bucket["penalty_amount"] += penalty
+            totals["penalty_amount"] += penalty
 
         if status == "completed":
             completed_at = parse_ts(row.get("completed_at"))
