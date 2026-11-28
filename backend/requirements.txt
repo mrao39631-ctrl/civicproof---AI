@@ -1,5 +1,6 @@
 fastapi==0.165.0
 starlette==1.10.0
+uvicorn[standard]
 pydantic==2.12.5
 pydantic-settings==2.16.3
 httpx==0.29.0

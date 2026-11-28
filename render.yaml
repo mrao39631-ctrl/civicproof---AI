@@ -1,0 +1,45 @@
+# Render Blueprint — backend (FastAPI) as a free web service.
+# Render → "New +" → "Blueprint" → is repo ko select karo. Jinke aage
+# `sync: false` hai wo values setup ke waqt maangi jaayengi aur repo me
+# kabhi save nahi hoti.
+services:
+  - type: web
+    name: civic-complaint-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.7
+      - key: ENVIRONMENT
+        value: production
+      # Supabase (backend only — service role RLS ko bypass karta hai)
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      # Optional (legacy HS256 projects ke liye; naye ES256 projects me khaali chhodo)
+      - key: SUPABASE_JWT_SECRET
+        sync: false
+      # 32 random bytes, base64 (44 chars) ya hex (64 chars)
+      - key: ENCRYPTION_KEY
+        sync: false
+      # Sirf yahi admin email /api/admin/* par allowed hai
+      - key: ADMIN_EMAIL
+        sync: false
+      # POST /api/cron/pending-alerts ke liye shared secret
+      - key: CRON_SECRET
+        sync: false
+      # CORS: comma-separated Vercel origins (citizen app + admin dashboard)
+      - key: ALLOWED_ORIGINS
+        sync: false
+      # Third-party (optional, khaali chhod sakte ho)
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3-flash-preview
+      - key: ELEVENLABS_API_KEY
+        sync: false

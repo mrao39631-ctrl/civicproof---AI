@@ -1,0 +1,21 @@
+# Daily "one-week rule" cron (PRD §6.7). Render free web services me cron jobs
+# nahi hote, isliye GitHub Actions protected endpoint ko trigger karta hai.
+#
+# Repo configuration (Settings → Secrets and variables → Actions):
+#   Secret   CRON_SECRET  — wahi value jo backend ke CRON_SECRET me hai
+#   Variable API_BASE_URL — jaise https://civic-complaint-api.onrender.com
+name: Pending alerts cron
+
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+jobs:
+  trigger:
+    runs-on: ubuntu-latest
+    steps:
+      - name: POST /api/cron/pending-alerts
+        run: |
+          curl -fsS -X POST "${{ vars.API_BASE_URL }}/api/cron/pending-alerts" \
+            -H "x-cron-secret: ${{ secrets.CRON_SECRET }}"
